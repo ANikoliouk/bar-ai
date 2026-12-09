@@ -98,6 +98,7 @@ override reaches a game only through the deployed `dev_tunables.lua` gadget (S8)
 
 ## Commander
 
+- `TUNE_COM_UNIT_RANGE` = 1. Apex v Apex 7v7, Supreme Isthmus: at 24.8 min every commander of one side retreated at full health from groups 4,400-8,400 away (`arrive=0.0s`) and spent the game in its back corners; the group range came from a member the danger sum does not count. Issue #3. Not yet A/B'd.
 - `TUNE_COMM_FWD_CAP` = 0.25. Minutes forward per 6 games 10-11 -> 0. The election bound is `ComFar` now.
 - `TUNE_COMM_FLEE_INFLUENCE` = 0.01. Reads the influence map, never GetBuilderThreatAt (S9).
 

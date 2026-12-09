@@ -378,7 +378,7 @@ void ComAssess(CCircuitUnit@ u)
 		if (!OnMap(gp))
 			continue;
 		int tier = 0, nMob = 0, nCl = 0, nKill = 0;
-		float vmax = 0.f, dps = 0.f, hpS = 0.f, rad = 0.f;
+		float vmax = 0.f, dps = 0.f, hpS = 0.f, rad = 0.f, uRng = 0.f;
 		const int nU = aiEnemyMgr.GetEnemyGroupUnitCount(gi);
 		for (int k = 0; k < nU; ++k) {
 			const int d = aiEnemyMgr.GetEnemyGroupUnitDef(gi, k);
@@ -389,6 +389,8 @@ void ComAssess(CCircuitUnit@ u)
 			++nKill;
 			if (Catalog::gLandRange[d] <= dgR)
 				++nCl;
+			if (Catalog::gLandRange[d] > uRng)
+				uRng = Catalog::gLandRange[d];
 			dps += ComFoeDps(d);
 			hpS += Catalog::gHealth[d];
 			rad += 4.f * float((Catalog::gFootX[d] > Catalog::gFootZ[d]) ? Catalog::gFootX[d] : Catalog::gFootZ[d]);
@@ -401,7 +403,7 @@ void ComAssess(CCircuitUnit@ u)
 		if ((nMob == 0) || (vmax <= 0.f))
 			continue;
 		const float dd = gp.distance2D(here);
-		const float rng = aiEnemyMgr.GetEnemyGroupRange(gi);
+		const float rng = ComGroupReach(gi, uRng);
 		const AIFloat3 vv = aiEnemyMgr.GetEnemyGroupVelVec(gi);
 		AIFloat3 toMe = here - gp;
 		toMe.SafeNormalize2D();
@@ -1225,6 +1227,15 @@ float ComAAAt(const AIFloat3& in at)
 	return dps;
 }
 
+// The engine's group range is the longest of all members, buildings included; only the counted units can walk up.
+float ComGroupReach(int gi, float unitRng)
+{
+	const float gr = aiEnemyMgr.GetEnemyGroupRange(gi);
+	if ((ai.GetTunable("apex_com_unit_range", TUNE_COM_UNIT_RANGE) <= 0.f) || (unitRng <= 0.f))
+		return gr;
+	return (unitRng < gr) ? unitRng : gr;
+}
+
 void ComAirAssess(CCircuitUnit@ u, const AIFloat3& in here, float hpMax)
 {
 	gCaVerdict = -1;
@@ -1237,12 +1248,14 @@ void ComAirAssess(CCircuitUnit@ u, const AIFloat3& in here, float hpMax)
 		const AIFloat3 gp = aiEnemyMgr.GetEnemyGroupPos(gi);
 		if (!OnMap(gp))
 			continue;
-		float dps = 0.f, hp = 0.f, vmax = 0.f;
+		float dps = 0.f, hp = 0.f, vmax = 0.f, uRng = 0.f;
 		const int nU = aiEnemyMgr.GetEnemyGroupUnitCount(gi);
 		for (int k = 0; k < nU; ++k) {
 			const int d = aiEnemyMgr.GetEnemyGroupUnitDef(gi, k);
 			if (!Catalog::ValidId(d) || !Catalog::gFlyer[d] || Catalog::gBuilder[d] || (Catalog::gSurfDps[d] <= 0.f))
 				continue;
+			if (Catalog::gLandRange[d] > uRng)
+				uRng = Catalog::gLandRange[d];
 			dps += ComFoeDps(d);
 			hp += Catalog::gHealth[d];
 			if (Catalog::gSpeed[d] > vmax)
@@ -1251,7 +1264,7 @@ void ComAirAssess(CCircuitUnit@ u, const AIFloat3& in here, float hpMax)
 		if ((dps <= 0.f) || (vmax <= 0.f))
 			continue;
 		const float dd = gp.distance2D(here);
-		const float rng = aiEnemyMgr.GetEnemyGroupRange(gi);
+		const float rng = ComGroupReach(gi, uRng);
 		const AIFloat3 vv = aiEnemyMgr.GetEnemyGroupVelVec(gi);
 		AIFloat3 toMe = here - gp;
 		toMe.SafeNormalize2D();
