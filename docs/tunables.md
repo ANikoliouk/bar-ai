@@ -103,6 +103,7 @@ override reaches a game only through the deployed `dev_tunables.lua` gadget (S8)
 
 ## Air
 
+- `TUNE_AIR_WING_SOAK` = 1. `PrizeGain` soaked the held wing (counted in gBomber cost units) at the candidate's health, so the heavy tier judged the held T2s as heavies: in a 7v7 the Dragon was zeroed 71 times (`worth 650-1000 < 5100 obs=-1`) and never flew. Issue #10. Unmeasured.
 - `TUNE_AIR_MANDATORY_INCOME` = 200. His call, raised from 60: hold off on air if we are not the air player until ~200 m/s.
 - `TUNE_AIR_EVERY` = 1. His 10-16: pretty much all our players should eventually make air. His v0.2.8 game at min 28: only the air-lead seat had an air plant; headless 4v4s v0.2.3-v0.2.8 built 1-1.5 per 4 seats. Escorts are capped at what beats their fighters (39 armfig + 258 armhawk had been built against no air). On since v0.3.2; `apex: airevery-stat`.
 - `TUNE_GANTRY_OWN_SLOT`, `TUNE_SUPER_FLIGHT_PER`: deleted 11-12 with the one-at-a-time strategic slot (his "just go on our pricing logic"); it held breach tools behind silos in 36 of 51 readings.

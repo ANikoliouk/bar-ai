@@ -498,8 +498,9 @@ float MarginalGain(int d, int n)
 	return PrizeGain(d, n, prize);
 }
 
-// The model half of MarginalGain, for a prize the caller names.
-float PrizeGain(int d, int n, float prize)
+// The model half of MarginalGain, for a prize the caller names. n is the held wing in BomberUnits (cost units of
+// gBomber), so it soaks as that many gBombers and the next plane adds d's own; sameType: n counts planes of d.
+float PrizeGain(int d, int n, float prize, bool sameType = false)
 {
 	if ((d < 0) || (prize <= 0.f))
 		return 0.f;
@@ -508,8 +509,15 @@ float PrizeGain(int d, int n, float prize)
 			* ai.GetTunable("apex_air_aa_soak", TUNE_AIR_AA_SOAK);
 	if ((aa <= 0.f) || (s <= 0.f))
 		return (n < ScaledBombers()) ? prize : 0.f;
-	const float now = float(n) * s / (float(n) * s + aa);
-	const float next = float(n + 1) * s / (float(n + 1) * s + aa);
+	float sRef = s;
+	if (!sameType && (gBomber !is null) && (ai.GetTunable("apex_air_wing_soak", TUNE_AIR_WING_SOAK) > 0.f)) {
+		const float r = Catalog::gHealth[int(gBomber.id)] * ai.GetTunable("apex_air_aa_soak", TUNE_AIR_AA_SOAK);
+		if (r > 0.f)
+			sRef = r;
+	}
+	const float held = float(n) * sRef;
+	const float now = held / (held + aa);
+	const float next = (held + s) / (held + s + aa);
 	return prize * (next - now);
 }
 
@@ -935,7 +943,7 @@ void SettleStrike()
 			prize = mirror;
 		float sum = 0.f;
 		for (int k = 0; k < sent; ++k)
-			sum += PrizeGain(d, k, prize);
+			sum += PrizeGain(d, k, prize, true);
 		prior = sum / float(sent);
 	}
 	gObsDmg[d]  = (gObsDmg[d]  < 0.f) ? ((1.f - w) * prior + w * per)

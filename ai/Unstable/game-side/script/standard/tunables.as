@@ -606,6 +606,7 @@ const float TUNE_AIR_CLUSTER_R = 900.f;
 // [AA metal soaked per point of bomber health] -- Wing HEALTH is what absorbs
 //   AA, so a 16,700 hp Dragon soaks 25x what a 670 hp Thunder does. See docs/tunables.md.
 const float TUNE_AIR_AA_SOAK = 0.05f;
+const float TUNE_AIR_WING_SOAK = 1.f;   // [toggle 0/1] the bomber worth model soaks the held wing as gBombers, not as the candidate; 0 = old
 
 // [toggle 0/1] -- The strike sizes against the enemy AA census divided by
 //   their base count (mirrored from our own team size): a raid overflies ONE
