@@ -164,6 +164,42 @@ bool AllyAirOn()
 		gAllyAirOn = (ai.GetTunable("apex_ally_air", TUNE_ALLY_AIR) > 0.f) ? 1 : 0;
 	return gAllyAirOn > 0;
 }
+
+// The biggest air raid any seat (ours included) published, read once a second; a big raid stays live for
+// apex_raid_hold_s after it last read at apex_raid_big.
+float gRaidMaxM = 0.f;
+int gRaidReadAt = -1000000;
+int gRaidLiveUntil = -1;
+int gNextRaidLog = 0;
+float RaidMaxM()
+{
+	if (ai.frame - gRaidReadAt < SECOND)
+		return gRaidMaxM;
+	gRaidReadAt = ai.frame;
+	if (gMatesCache is null)
+		@gMatesCache = ai.GetTeamIds();
+	float m = 0.f;
+	array<Id>@ ms = gMatesCache;
+	for (uint i = 0; (ms !is null) && (i < ms.length()); ++i) {
+		const float r = ai.ReadTeamValue(int(ms[i]), TV_AIRRAID, 0.f);
+		if (r > m)
+			m = r;
+	}
+	gRaidMaxM = m;
+	if (m >= ai.GetTunable("apex_raid_big", TUNE_RAID_BIG)) {
+		if ((ai.frame >= gRaidLiveUntil) || (ai.frame >= gNextRaidLog)) {
+			gNextRaidLog = ai.frame + 20 * SECOND;
+			AiLog(Factory::T() + "apex: raid-defence t=" + ai.teamId + " raid=" + int(m) + " fighters first");
+		}
+		gRaidLiveUntil = ai.frame + int(ai.GetTunable("apex_raid_hold_s", TUNE_RAID_HOLD_S)) * SECOND;
+	}
+	return m;
+}
+bool RaidDefenseLive()
+{
+	RaidMaxM();
+	return ai.frame < gRaidLiveUntil;
+}
 void Intercept()
 {
 	if (Builder::gHomeSet && (ai.frame >= gNextRaidPub)) {
@@ -229,7 +265,8 @@ void Intercept()
 	if ((to.x < 0.f) || !OnMap(to))
 		return;
 	gNextInterceptCmd = ai.frame + 2 * SECOND;
-	bool fixedRoster = (Military::AirGthOn() || EveryOn()) && (gInterceptTarget == worst);
+	const bool bigRaid = worstRaid >= ai.GetTunable("apex_raid_big", TUNE_RAID_BIG);
+	bool fixedRoster = (Military::AirGthOn() || EveryOn()) && (gInterceptTarget == worst) && !bigRaid;
 	if (fixedRoster) {
 		array<Id> alive;
 		for (uint i = 0; i < gInterceptRoster.length(); ++i) {
@@ -252,8 +289,13 @@ void Intercept()
 		AIFloat3 aim = to;
 		bool aimed = false;
 		for (uint i = 0; i < wings.length(); ++i) {
-			if ((wings[i] is null) || InWave(wings[i].id) || Covering(wings[i].id))
+			if ((wings[i] is null) || InWave(wings[i].id))
 				continue;
+			if (Covering(wings[i].id)) {   // a big raid takes the escorts too
+				if (!bigRaid)
+					continue;
+				CoverDrop(wings[i].id);
+			}
 			if (fixedRoster && !InList(gInterceptRoster, wings[i].id)) {
 				++held;
 				continue;

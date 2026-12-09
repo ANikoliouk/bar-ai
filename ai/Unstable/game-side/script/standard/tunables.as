@@ -1863,6 +1863,9 @@ const float TUNE_INTERCEPT_MIN = 500.f;
 // [elmos] -- Radius around each home in which enemy air value is measured for
 //   the intercept decision.
 const float TUNE_INTERCEPT_R = 1400.f;
+const float TUNE_RAID_BIG = 20000.f;    // [metal] a raid on any seat this big lifts the intercept roster, drafts escorting fighters and puts fighters first in production; very large = off
+const float TUNE_RAID_FTR_MUL = 10.f;   // [x] fighter candidates' price in production while a big raid is live; 1 = off
+const float TUNE_RAID_HOLD_S = 30.f;    // [s] a big raid stays live this long after it last read big
 
 // THE SEVERITY LADDER (apexearth: "keep cutting back until we've caught up"):
 //   every window still under the bar climbs it, every...

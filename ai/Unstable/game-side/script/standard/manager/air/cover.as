@@ -130,6 +130,17 @@ void CoverRelease(Id vip, const string& in why)
 			CoverHome(uint(i), why);
 }
 
+// An intercept takes a covering fighter: its registration goes, and the intercept's patrol replaces the guard order.
+void CoverDrop(Id id)
+{
+	for (int i = int(gCoverUnit.length()) - 1; i >= 0; --i) {
+		if (gCoverUnit[i] == id) {
+			gCoverUnit.removeAt(uint(i));
+			gCoverVip.removeAt(uint(i));
+		}
+	}
+}
+
 // A guard order outlives nothing: when the VIP dies the queue empties and the
 // fighter hovers wherever that was. Every few seconds, an empty queue means
 // home.
