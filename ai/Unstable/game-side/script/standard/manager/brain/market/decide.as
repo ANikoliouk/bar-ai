@@ -1365,10 +1365,22 @@ float ExposeCharge(Want@ c, const AIFloat3& in at, bool airBuilder, float unitM,
 }
 
 // The commander's leash on one job site: the exec loop's test, and the executor's on a moved site.
+int gNextYardComLog = 0;
 bool ComLeashed(CCircuitUnit@ unit, Want@ w, const AIFloat3& in at)
 {
 	if (!unit.circuitDef.IsRoleAny(Unit::Role::COMM.mask))
 		return false;
+	// A valued shipyard no constructor but the commander can reach is not leashed within apex_yard_com_r of home.
+	if ((w.kind == WK_PLANT) && (w.def !is null) && PlantMakesShips(int(w.def.id)) && (w.gain > 1.f)
+		&& YardComOnly() && Builder::gHomeSet
+		&& (at.distance2D(Builder::gHomePos) <= ai.GetTunable("apex_yard_com_r", TUNE_YARD_COM_R))) {
+		if (ai.frame >= gNextYardComLog) {
+			gNextYardComLog = ai.frame + 60 * SECOND;
+			AiLog("apex: yard-com t=" + ai.teamId + " " + w.def.GetName() + " gain=" + NnF(w.gain, 2)
+				+ " at=" + int(at.x) + "," + int(at.z) + " home=" + int(at.distance2D(Builder::gHomePos)));
+		}
+		return false;
+	}
 	const bool comClaim = (w.kind == WK_MEX)
 			|| ((w.kind == WK_RECLAIM) && (w.spotId == RCM_SPOT));
 	return ComFar(at) && (at.distance2D(unit.GetPos(ai.frame)) > HERE_R)

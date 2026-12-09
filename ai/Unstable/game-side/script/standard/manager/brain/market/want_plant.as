@@ -222,6 +222,12 @@ AIFloat3 WetPlantSite(CCircuitDef@ plant, const AIFloat3& in anchor)
 // anchor is asked for a shore it can (the veto's own test, per asker).
 array<AIFloat3> gWetSiteFor;
 array<int> gWetSiteAt;
+// While no constructor but the commander has reached a yard site for 120 s, ComLeashed lets the commander build it.
+int gYardConReachAt = -999999;
+bool YardComOnly()
+{
+	return (ai.frame - gYardConReachAt) > 120 * SECOND;
+}
 
 AIFloat3 WetPlantSiteFor(CCircuitDef@ plant, const AIFloat3& in anchor,
 		int askerDef, const AIFloat3& in here)
@@ -240,10 +246,14 @@ AIFloat3 WetPlantSiteFor(CCircuitDef@ plant, const AIFloat3& in anchor,
 	CCircuitDef@ ask = Catalog::Def(askerDef);
 	const float reach = Catalog::gBuildDist[askerDef];
 	const float near = ai.GetTunable("apex_eco_leash", TUNE_ECO_LEASH);
-	AIFloat3 best = WetPlantSite(plant, anchor);
+	const bool isCom = ask.IsRoleAny(Unit::Role::COMM.mask);
+	const AIFloat3 first = WetPlantSite(plant, anchor);
+	AIFloat3 best = first;
 	if (OnMap(best) && !NearBlockedFor(best, int(plant.id))
 		&& ai.CanDefReachAt(ask, here, best, reach)) {
 		gWetSiteFor[askerDef] = best;
+		if (!isCom)
+			gYardConReachAt = ai.frame;
 		return best;
 	}
 	best = AIFloat3(-1.f, 0.f, -1.f);
@@ -266,6 +276,32 @@ AIFloat3 WetPlantSiteFor(CCircuitDef@ plant, const AIFloat3& in anchor,
 			bestD = dd;
 		}
 	}
+	// Nothing on the ring: search nearer the shore, around the deep site, for one this asker can build from.
+	if (!OnMap(best) && OnMap(first)) {
+		for (int r = 1; r <= 3; ++r) {
+			for (int k = 0; k < 8; ++k) {
+				const float a = float(k) * 0.7853982f;
+				const AIFloat3 pt(first.x + cos(a) * 300.f * float(r), 0.f, first.z + sin(a) * 300.f * float(r));
+				if (!OnMap(pt))
+					continue;
+				const AIFloat3 wet = ai.FindBuildSiteNear(plant, pt, 150.f);
+				if (!OnMap(wet) || (wet.distance2D(anchor) > near)
+					|| NearBlockedFor(wet, int(plant.id)) || !FoeSailsTo(wet))
+					continue;
+				if (!ai.CanDefReachAt(ask, here, wet, reach))
+					continue;
+				const float dd = wet.distance2D(anchor);
+				if (!OnMap(best) || (dd < bestD)) {
+					best = wet;
+					bestD = dd;
+				}
+			}
+		}
+		if (!OnMap(best))
+			gWetSiteAt[askerDef] = ai.frame + 30 * SECOND;   // a miss costs up to 32 site probes
+	}
+	if (OnMap(best) && !isCom)
+		gYardConReachAt = ai.frame;
 	gWetSiteFor[askerDef] = best;
 	return best;
 }

@@ -98,6 +98,7 @@ override reaches a game only through the deployed `dev_tunables.lua` gadget (S8)
 
 ## Commander
 
+- `TUNE_YARD_COM_R` = 1800. Supreme Isthmus 7v7: seats whose shore was within 1,250 had a commander-built yard at 2-5 min; the rest waited 19-30 min for an air or amphibious constructor, or got none (shore 1,430-2,120 away). 1,800 covers most of those; it is not measured. Issue #4.
 - `TUNE_COMM_FWD_CAP` = 0.25. Minutes forward per 6 games 10-11 -> 0. The election bound is `ComFar` now.
 - `TUNE_COMM_FLEE_INFLUENCE` = 0.01. Reads the influence map, never GetBuilderThreatAt (S9).
 
