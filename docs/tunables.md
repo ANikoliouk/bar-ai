@@ -294,3 +294,4 @@ override reaches a game only through the deployed `dev_tunables.lua` gadget (S8)
 - `apex_hold_<unit>`. Live only while losing ground; the Behemoth 2x is his call. Unmeasured.
 - (deleted 11-24) `apex_nuke_ally_blast`: allied units priced by distance and health (`GetAllyBlastM`) and the aim slid off them are the code since v5 passed (scenario 5/5; 16-game 6v6: allied loss per warhead -36%, enemy kill per warhead -2%).
 - `TUNE_NUKE_ALLY_RATIO` = 5 (`apex_nuke_ally_ratio`). His 11-24 ruling: with allies under every aim, fire only when it kills far more of theirs; 5x was the example he picked. Unmeasured.
+- `TUNE_NUKE_FRESH_S` = 15, `TUNE_NUKE_FLIGHT_S` = 30. A group's value counted every remembered member at the aim point; a player watching saw a missile land on ground an attack had left. Now the mobile part must have been seen within 15 s and still be in the blast at impact; buildings always count. Issue #5. Unmeasured.

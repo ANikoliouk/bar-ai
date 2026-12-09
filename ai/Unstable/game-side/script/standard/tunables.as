@@ -593,6 +593,8 @@ const float TUNE_AIR_FINISH = 1.f;   // [toggle 0/1] nnair.as: the cadence launc
 const float TUNE_NUKE_BLIND = 1.f;   // [toggle 0/1] nukes.as: no strike on ground believed spent (cost halved per strike since the last look, under apex_nuke_min_value)
 
 const float TUNE_NUKE_RESIGHT_R = 1600.f;
+const float TUNE_NUKE_FRESH_S = 15.f;   // [s] a group is a nuke target only if what was seen this recently, run on to impact, plus its buildings, makes the floor; 0 = off
+const float TUNE_NUKE_FLIGHT_S = 30.f;  // [s] the missile's flight, added when running a sighting on to impact
 
 const float TUNE_NUKE_SPREAD = 450.f;
 

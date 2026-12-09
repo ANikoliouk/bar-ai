@@ -538,6 +538,43 @@ float StructsKilledM(const AIFloat3 &in at)
 	return m;
 }
 
+// Metal of enemy units seen (LOS or radar) within freshS seconds whose last heading, run on for their age plus the
+// missile's flight, puts them in the blast at p; remembered ghosts never count.
+int gNextStaleLog = 0;
+float NukeFreshM(const AIFloat3 &in p, float freshS)
+{
+	const float flight = ai.GetTunable("apex_nuke_flight_s", TUNE_NUKE_FLIGHT_S);
+	const float r = (gWarheadR > 1.f) ? gWarheadR : 400.f;
+	const float sqR = r * r;
+	float m = 0.f;
+	for (uint s = 0; s < Military::gFmId.length(); ++s) {
+		if ((Military::gFmId[s] < 0) || Military::gFmGone[s])
+			continue;
+		const float age = float(ai.frame - Military::gFmSeen[s]) / float(SECOND);
+		if (age > freshS)
+			continue;
+		const AIFloat3 q = Military::FmPredict(int(s), age + flight, 0.f);
+		if (q.SqDistance2D(p) > sqR)
+			continue;
+		const int d = Military::gFmDef[s];
+		m += ((d > 0) && Catalog::ValidId(d)) ? Catalog::gCostM[d] : Military::gFmBlipM;
+	}
+	return m;
+}
+
+// The group's buildings: they stand where they were seen, so they are never stale.
+float NukeGroupStaticM(int gi)
+{
+	float m = 0.f;
+	const int nU = aiEnemyMgr.GetEnemyGroupUnitCount(gi);
+	for (int k = 0; k < nU; ++k) {
+		const int d = aiEnemyMgr.GetEnemyGroupUnitDef(gi, k);
+		if (Catalog::ValidId(d) && !Catalog::gMobile[d])
+			m += Catalog::gCostM[d];
+	}
+	return m;
+}
+
 void UpdateNukes()
 {
 	NukeLookSweep();
@@ -708,6 +745,7 @@ void UpdateNukes()
 	const float missileM = ai.GetTunable("apex_nuke_missile_cost", TUNE_NUKE_MISSILE_COST);
 	const float defMin = missileM * ai.GetTunable("apex_nuke_payoff", TUNE_NUKE_PAYOFF);
 	const float allyMax = ai.GetTunable("apex_nuke_ally_max", TUNE_NUKE_ALLY_MAX);
+	const float freshS = ai.GetTunable("apex_nuke_fresh_s", TUNE_NUKE_FRESH_S);
 	const double _t = Perf::T0();
 	ScanEnemyStructs();
 	for (int i = 0; i < nGroups; ++i) {
@@ -723,6 +761,17 @@ void UpdateNukes()
 		const float rawCost = aiEnemyMgr.GetEnemyGroupCost(i);
 		if (rawCost < (defensive ? defMin : minValue))
 			continue;
+		if (freshS > 0.f) {
+			const float freshM = NukeFreshM(p, freshS) + NukeGroupStaticM(i);
+			if (freshM < (defensive ? defMin : minValue)) {
+				if (ai.frame >= gNextStaleLog) {
+					gNextStaleLog = ai.frame + 30 * SECOND;
+					AiLog("apex: nuke-stale-skip t=" + ai.teamId + " g=" + i + " rawCost=" + int(rawCost)
+						+ " fresh=" + int(freshM) + " at=" + int(p.x) + "," + int(p.z));
+				}
+				continue;
+			}
+		}
 		// ...except the army that would end the game (his 08-21, the emergency below): losing ours beats losing the base.
 		const bool emergency = defensive && (rawCost >= ai.GetTunable("apex_nuke_emergency", TUNE_NUKE_EMERGENCY));
 		AIFloat3 aim = p;
