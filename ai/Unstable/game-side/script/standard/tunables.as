@@ -701,6 +701,7 @@ const float TUNE_INTERCEPT_MIN_FIGHTERS = 4.f;
 //   See docs/tunables.md.
 const float TUNE_AIR_COVER = 1.f;
 const float TUNE_AIR_VANGUARD_LATE = 0.f;   // [toggle 0/1] wave fighters guard the bombers and break ahead only when the bombers reach the target cell plus its AA reach (his 11-09: fighters sent at launch arrived first and gave the strike away)
+const float TUNE_ESCORT_MIN = 0.5f;   // [share] with apex_air_escort_priced on, a bomber strike waits until its free fighters bring this share of the escort it prices as needed; 0 = off
 const float TUNE_AIR_ESCORT_PRICED = 0.f;   // [toggle 0/1] a bomber strike counts its escort fighters against the fighters of theirs that reach the cell, and the escort asked of the plant covers those fighters (his 11-09: too few fighters went with the bombers)
 
 // [ratio] -- One-shot bombers (Legion Martyr) get their wanted count scaled by

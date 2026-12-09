@@ -189,6 +189,7 @@ int NaEscortNeedN()
 	return n;
 }
 int gNaEscLogAt = 0, gNaEscSetLogAt = 0;
+int gNaEscHoldN = 0, gNaEscHoldLogAt = 0;
 
 // What a dead economy building costs them: its metal, and its output until one
 // of their constructors walks out from their base and builds it again.
@@ -996,6 +997,23 @@ int NaDecide(int kind, const string why)
 			pr[NA_GO] = 1.f;
 			++gNaLateN;
 			gNaForced = true;
+		}
+	}
+	// Every route to GO ends here: a priced escort short of apex_escort_min of the need holds the strike.
+	if ((kind == 0) && (chosen == NA_GO) && NaEscortOn() && (gNaFtrNeed > 0.f)) {
+		const float escMin = ai.GetTunable("apex_escort_min", TUNE_ESCORT_MIN);
+		const float holdD = NaEscortDps();
+		if ((escMin > 0.f) && (holdD < escMin * gNaFtrNeed)) {
+			chosen = NA_WAIT;
+			pr[NA_WAIT] = 1.f;
+			pr[NA_GO] = 0.f;
+			++gNaEscHoldN;
+			if (ai.frame >= gNaEscHoldLogAt) {
+				gNaEscHoldLogAt = ai.frame + 60 * SECOND;
+				AiLog(Factory::T() + "apex: escort-hold t=" + ai.teamId + " oursDps=" + int(holdD) + " needDps=" + int(gNaFtrNeed)
+					+ " min=" + Market::NnF(escMin, 2) + " needN=" + NaEscortNeedN() + " fighters=" + Fighters()
+					+ " bombers=" + HeldBombers() + " held=" + gNaEscHoldN);
+			}
 		}
 	}
 	++gNaDecN;
